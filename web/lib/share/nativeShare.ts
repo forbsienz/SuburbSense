@@ -19,7 +19,10 @@ export async function fetchShareCardPng(opts: {
     throw new Error(`Share image HTTP ${res.status}`);
   }
   const blob = await res.blob();
-  return new File([blob], `suburb-sense-${opts.slug}-${opts.card}-${opts.format}.png`, {
+  // Ensure MIME is image/png even if the response omits/mislabels it (helps Instagram).
+  const pngBlob =
+    blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+  return new File([pngBlob], `suburb-sense-${opts.slug}-${opts.card}-${opts.format}.png`, {
     type: "image/png",
   });
 }
@@ -38,45 +41,97 @@ export type NativeShareResult =
   | { ok: true; mode: "files" | "url" }
   | { ok: false; reason: "aborted" | "unsupported" | "error"; message?: string };
 
-/** Prefer sharing the PNG via the OS sheet (Instagram / Facebook appear there on phones). */
+export type ShareSuburbImageDebug = {
+  hasShare: boolean;
+  canShareFilesOnly: boolean;
+  canShareFilesWithMeta: boolean;
+  fileType: string;
+  fileSize: number;
+  pathTried: string[];
+  lastError?: string;
+};
+
+/**
+ * Prefer sharing the PNG via the OS sheet.
+ * Instagram shows up more reliably when sharing the image file alone (no url/text).
+ */
 export async function shareSuburbImage(opts: {
   file: File;
   title: string;
   text: string;
   pagePath: string;
+  /** Default true: share image file only for Instagram targets. */
+  imageOnly?: boolean;
+  onDebug?: (info: ShareSuburbImageDebug) => void;
 }): Promise<NativeShareResult> {
   const url = absoluteUrl(opts.pagePath);
   const files = [opts.file];
+  const imageOnly = opts.imageOnly !== false;
+  const hasShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const canShareFilesOnly = canShareFiles(files);
+  let canShareFilesWithMeta = false;
+  try {
+    canShareFilesWithMeta =
+      hasShare &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files, title: opts.title, text: opts.text, url });
+  } catch {
+    canShareFilesWithMeta = false;
+  }
 
-  if (canShareFiles(files)) {
+  const debug: ShareSuburbImageDebug = {
+    hasShare,
+    canShareFilesOnly,
+    canShareFilesWithMeta,
+    fileType: opts.file.type || "unknown",
+    fileSize: opts.file.size,
+    pathTried: [],
+  };
+
+  const emit = () => opts.onDebug?.(debug);
+
+  if (canShareFilesOnly) {
     try {
-      await navigator.share({
-        files,
-        title: opts.title,
-        text: opts.text,
-        url,
-      });
+      if (imageOnly) {
+        debug.pathTried.push("files-only");
+        await navigator.share({ files });
+      } else {
+        debug.pathTried.push("files+meta");
+        await navigator.share({
+          files,
+          title: opts.title,
+          text: opts.text,
+          url,
+        });
+      }
+      emit();
       return { ok: true, mode: "files" };
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
+        emit();
         return { ok: false, reason: "aborted" };
       }
-      // fall through to URL share / unsupported
+      debug.lastError = e instanceof Error ? e.message : String(e);
     }
   }
 
-  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+  if (hasShare) {
     try {
+      debug.pathTried.push("url-only");
       await navigator.share({
         title: opts.title,
         text: `${opts.text}\n${url}`,
         url,
       });
+      emit();
       return { ok: true, mode: "url" };
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
+        emit();
         return { ok: false, reason: "aborted" };
       }
+      debug.lastError = e instanceof Error ? e.message : String(e);
+      emit();
       return {
         ok: false,
         reason: "error",
@@ -85,6 +140,7 @@ export async function shareSuburbImage(opts: {
     }
   }
 
+  emit();
   return { ok: false, reason: "unsupported" };
 }
 
@@ -132,16 +188,13 @@ export async function shareFilesPack(opts: {
   text: string;
   pagePath: string;
 }): Promise<NativeShareResult> {
-  const url = absoluteUrl(opts.pagePath);
   if (!canShareFiles(opts.files)) {
     return { ok: false, reason: "unsupported" };
   }
   try {
+    // Stories pack: files only so Instagram/Photos appear in the sheet.
     await navigator.share({
       files: opts.files,
-      title: opts.title,
-      text: opts.text,
-      url,
     });
     return { ok: true, mode: "files" };
   } catch (e) {
