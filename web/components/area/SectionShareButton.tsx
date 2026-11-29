@@ -3,7 +3,7 @@
 import { FacebookIcon, InstagramIcon } from "@/components/area/SocialIcons";
 import { trackEvent } from "@/lib/analytics";
 import {
-  dataUrlToFile,
+  fetchShareCardPng,
   openFacebookLinkShare,
   shareSuburbImage,
 } from "@/lib/share/nativeShare";
@@ -13,9 +13,7 @@ import {
   type ShareCard,
 } from "@/lib/share/types";
 import type { AreaBrief, Meta } from "@/lib/types";
-import { toPng } from "html-to-image";
-import { useRef, useState } from "react";
-import { ShareExportFrame } from "./ShareExportFrame";
+import { useState } from "react";
 
 interface SectionShareButtonProps {
   brief: AreaBrief;
@@ -25,12 +23,12 @@ interface SectionShareButtonProps {
 
 /**
  * Familiar FB / IG controls on each section.
- * Facebook → card-specific URL (OG preview). Instagram → image via system share sheet when possible.
+ * Facebook → card-specific URL (OG preview).
+ * Instagram → server-rendered PNG via OS share sheet when possible.
  */
 export function SectionShareButton({ brief, meta, card }: SectionShareButtonProps) {
   const [busy, setBusy] = useState<"facebook" | "instagram" | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const captureRef = useRef<HTMLDivElement>(null);
   const sharePath = areaCardSharePath(brief.slug, card);
 
   function shareFacebook() {
@@ -51,29 +49,57 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
   async function shareInstagram() {
     setBusy("instagram");
     setHint(null);
+    let step = "start";
     try {
-      const node = captureRef.current;
-      if (!node) throw new Error("Share frame not ready");
-      if (card === "map") {
-        const deadline = Date.now() + 4000;
-        while (
-          node.querySelector('[data-share-map-ready="true"]') == null &&
-          Date.now() < deadline
-        ) {
-          await new Promise((r) => setTimeout(r, 80));
-        }
-      }
-      await new Promise((r) => requestAnimationFrame(() => r(null)));
-      await new Promise((r) => setTimeout(r, 200));
-      const dataUrl = await toPng(node, {
-        cacheBust: true,
-        pixelRatio: 2,
-        backgroundColor: "#f0ebe3",
+      // #region agent log
+      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Debug-Session-Id": "bd9ed4",
+        },
+        body: JSON.stringify({
+          sessionId: "bd9ed4",
+          runId: "post-fix",
+          hypothesisId: "server",
+          location: "SectionShareButton.tsx:shareInstagram:entry",
+          message: "IG share via server PNG",
+          data: {
+            card,
+            ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+
+      step = "fetchShareCardPng";
+      const file = await fetchShareCardPng({
+        slug: brief.slug,
+        card,
+        format: "instagram",
       });
-      const file = await dataUrlToFile(
-        dataUrl,
-        `suburb-sense-${brief.slug}-${card}-instagram.png`,
-      );
+
+      // #region agent log
+      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Debug-Session-Id": "bd9ed4",
+        },
+        body: JSON.stringify({
+          sessionId: "bd9ed4",
+          runId: "post-fix",
+          hypothesisId: "server",
+          location: "SectionShareButton.tsx:shareInstagram:file",
+          message: "server PNG fetched",
+          data: { card, fileSize: file.size, fileType: file.type },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+
+      step = "shareSuburbImage";
       const result = await shareSuburbImage({
         file,
         title: `${SHARE_CARD_META[card].label} — ${brief.display_name}`,
@@ -92,6 +118,25 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         },
       });
 
+      // #region agent log
+      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Debug-Session-Id": "bd9ed4",
+        },
+        body: JSON.stringify({
+          sessionId: "bd9ed4",
+          runId: "post-fix",
+          hypothesisId: "E",
+          location: "SectionShareButton.tsx:shareInstagram:result",
+          message: "share result",
+          data: { card, ok: result.ok, detail: result },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+
       if (result.ok) {
         setHint(
           result.mode === "files"
@@ -101,9 +146,34 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         return;
       }
       if (result.reason === "aborted") return;
-      setHint("Instagram needs a phone share sheet — try this button on iPhone or Android.");
-    } catch {
-      setHint("Couldn’t prepare the image. Try again on your phone.");
+      setHint(
+        "This browser can’t open Instagram’s share sheet. On iPhone or Android Safari/Chrome, use this button again — or open Facebook to share the page link.",
+      );
+    } catch (err) {
+      // #region agent log
+      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Debug-Session-Id": "bd9ed4",
+        },
+        body: JSON.stringify({
+          sessionId: "bd9ed4",
+          runId: "post-fix",
+          hypothesisId: "server",
+          location: "SectionShareButton.tsx:shareInstagram:catch",
+          message: "IG share threw",
+          data: {
+            card,
+            step,
+            errName: err instanceof Error ? err.name : typeof err,
+            errMessage: err instanceof Error ? err.message : String(err),
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion
+      setHint("Couldn’t prepare the image. Try again in a moment.");
     } finally {
       setBusy(null);
     }
@@ -142,16 +212,6 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
           {hint}
         </p>
       )}
-
-      <div className="pointer-events-none fixed top-0 -left-[200vw] opacity-0" aria-hidden>
-        <ShareExportFrame
-          ref={captureRef}
-          brief={brief}
-          meta={meta}
-          card={card}
-          format="instagram"
-        />
-      </div>
     </div>
   );
 }

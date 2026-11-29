@@ -1,9 +1,27 @@
 import { absoluteUrl } from "@/lib/site";
+import type { ShareCard, ShareFormat } from "@/lib/share/types";
 
 export async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
   const res = await fetch(dataUrl);
   const blob = await res.blob();
   return new File([blob], filename, { type: "image/png" });
+}
+
+/** Server-rendered share PNG (reliable on Safari; avoids html-to-image offscreen failures). */
+export async function fetchShareCardPng(opts: {
+  slug: string;
+  card: ShareCard;
+  format: ShareFormat;
+}): Promise<File> {
+  const path = `/area/${opts.slug}/share/${opts.card}/${opts.format}`;
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Share image HTTP ${res.status}`);
+  }
+  const blob = await res.blob();
+  return new File([blob], `suburb-sense-${opts.slug}-${opts.card}-${opts.format}.png`, {
+    type: "image/png",
+  });
 }
 
 export function canShareFiles(files: File[]): boolean {
