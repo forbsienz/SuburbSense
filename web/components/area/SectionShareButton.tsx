@@ -25,8 +25,9 @@ interface SectionShareButtonProps {
 
 /**
  * Familiar FB / IG controls on each section.
- * Facebook → card-specific URL (OG preview).
- * Instagram → server PNG via OS share sheet (image-only payload so IG appears).
+ * Facebook → opens Facebook sharer with card URL (direct).
+ * Instagram → image file share (Story-oriented). No FB-style web sharer exists;
+ * never falls back to the same URL sheet as Share.
  * Generic share → page URL sheet.
  */
 export function SectionShareButton({ brief, meta, card }: SectionShareButtonProps) {
@@ -67,17 +68,17 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         },
         body: JSON.stringify({
           sessionId: "bd9ed4",
-          runId: "pre-fix",
-          hypothesisId: "generic",
+          runId: "post-fix",
+          hypothesisId: "H1",
           location: "SectionShareButton.tsx:shareGeneric",
-          message: "generic share result",
-          data: { card, result },
+          message: "generic Share = URL sheet only",
+          data: { card, result, payload: "url+text" },
           timestamp: Date.now(),
         }),
       }).catch(() => {});
       // #endregion
       if (result.ok) {
-        setHint("Pick an app from the share sheet.");
+        setHint("mode: url-only · Share sends the page link (not the Instagram image).");
         return;
       }
       if (result.reason === "aborted") return;
@@ -109,14 +110,15 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         },
         body: JSON.stringify({
           sessionId: "bd9ed4",
-          runId: "pre-fix",
-          hypothesisId: "A",
+          runId: "post-fix",
+          hypothesisId: "H2",
           location: "SectionShareButton.tsx:shareInstagram:file",
-          message: "PNG ready for IG share",
+          message: "PNG ready for IG image share (not Share URL path)",
           data: {
             card,
             fileType: file.type,
             fileSize: file.size,
+            allowUrlFallback: false,
             ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
           },
           timestamp: Date.now(),
@@ -130,10 +132,23 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         text: `Reported crime victimisation data for ${brief.display_name} (through ${meta.data_through}). Via Suburb Sense.`,
         pagePath: sharePath,
         imageOnly: true,
+        allowUrlFallback: false,
+        openInstagramOnFallback: true,
         onDebug: (info) => {
           debugBox.info = info;
         },
       });
+
+      const path =
+        debugBox.info?.pathTried?.join(">") ?? (result.ok ? result.mode : "n/a");
+      const sameAsShare =
+        result.ok && result.mode === "url"
+          ? "same-as-share"
+          : result.ok && result.mode === "files"
+            ? "files-only"
+            : result.ok && result.mode === "download-open-app"
+              ? "download-open-app"
+              : "failed";
 
       // #region agent log
       fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
@@ -144,11 +159,17 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         },
         body: JSON.stringify({
           sessionId: "bd9ed4",
-          runId: "pre-fix",
-          hypothesisId: "B",
+          runId: "post-fix",
+          hypothesisId: "H2-H4",
           location: "SectionShareButton.tsx:shareInstagram:result",
-          message: "IG share finished",
-          data: { card, result, debugInfo: debugBox.info },
+          message: "IG share finished (no URL fallback)",
+          data: {
+            card,
+            result,
+            sameAsShare,
+            path,
+            debugInfo: debugBox.info,
+          },
           timestamp: Date.now(),
         }),
       }).catch(() => {});
@@ -166,17 +187,27 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
       });
 
       if (result.ok) {
-        const path = debugBox.info?.pathTried?.join(">") ?? result.mode;
+        if (result.mode === "files") {
+          setHint(
+            `mode: files-only · Tap Instagram in the sheet (image for Story/Post). Unlike Share (link) or Facebook (opens FB). Path: ${path}`,
+          );
+          return;
+        }
+        if (result.mode === "download-open-app") {
+          setHint(
+            `mode: download-open-app · Saved the image and opened Instagram. Add it from Camera Roll / paste. (Web can’t deep-link an image like Facebook’s sharer.) Path: ${path}`,
+          );
+          return;
+        }
+        // Should not happen with allowUrlFallback:false — flag if it does.
         setHint(
-          result.mode === "files"
-            ? `Pick Instagram in the sheet (shared image · ${path}).`
-            : `Shared a link only (${path}) — Instagram needs the image share; try again on iPhone with Instagram installed.`,
+          `mode: url-fallback · same-as-share (unexpected). Path: ${path}`,
         );
         return;
       }
       if (result.reason === "aborted") return;
       setHint(
-        `Share unavailable (${debugBox.info?.canShareFilesOnly ? "files ok" : "no file share"}). Install Instagram and try on Safari iOS.`,
+        `mode: unsupported · ${debugBox.info?.canShareFilesOnly ? "files ok but share failed" : "no file share on this browser"}. Install Instagram and try Safari on iPhone.`,
       );
     } catch {
       setHint("Couldn’t prepare the image. Try again in a moment.");

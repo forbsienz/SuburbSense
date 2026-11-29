@@ -38,7 +38,7 @@ export function canShareFiles(files: File[]): boolean {
 }
 
 export type NativeShareResult =
-  | { ok: true; mode: "files" | "url" }
+  | { ok: true; mode: "files" | "url" | "download-open-app" }
   | { ok: false; reason: "aborted" | "unsupported" | "error"; message?: string };
 
 export type ShareSuburbImageDebug = {
@@ -49,11 +49,51 @@ export type ShareSuburbImageDebug = {
   fileSize: number;
   pathTried: string[];
   lastError?: string;
+  openedAppScheme?: string | null;
+  clipboardWrote?: boolean;
 };
+
+/** Trigger a download so the image lands in Photos / Files when the share sheet can't take files. */
+export function triggerImageDownload(file: File): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name.endsWith(".png") ? file.name : `${file.name}.png`;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/**
+ * Best-effort open of the Instagram app from mobile Safari.
+ * Cannot preload an arbitrary website image into Stories (that needs native pasteboard + FB App ID).
+ */
+export function openInstagramApp(): string {
+  // story-camera is the closest public web-reachable compose entry; no image payload from web.
+  const scheme = "instagram://story-camera";
+  window.location.href = scheme;
+  return scheme;
+}
+
+async function tryClipboardImage(file: File): Promise<boolean> {
+  try {
+    if (!navigator.clipboard || typeof ClipboardItem === "undefined") return false;
+    const type = file.type || "image/png";
+    await navigator.clipboard.write([new ClipboardItem({ [type]: file })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Prefer sharing the PNG via the OS sheet.
  * Instagram shows up more reliably when sharing the image file alone (no url/text).
+ *
+ * When `allowUrlFallback` is false (Instagram button), never fall back to a URL share —
+ * that feels identical to the generic Share button. Use download + open Instagram instead.
  */
 export async function shareSuburbImage(opts: {
   file: File;
@@ -62,11 +102,20 @@ export async function shareSuburbImage(opts: {
   pagePath: string;
   /** Default true: share image file only for Instagram targets. */
   imageOnly?: boolean;
+  /**
+   * Default true for legacy callers. Instagram button must pass false so a failed
+   * file share does not become the same URL sheet as Share.
+   */
+  allowUrlFallback?: boolean;
+  /** When file share is unavailable and URL fallback is off, download + open IG app. */
+  openInstagramOnFallback?: boolean;
   onDebug?: (info: ShareSuburbImageDebug) => void;
 }): Promise<NativeShareResult> {
   const url = absoluteUrl(opts.pagePath);
   const files = [opts.file];
   const imageOnly = opts.imageOnly !== false;
+  const allowUrlFallback = opts.allowUrlFallback !== false;
+  const openIgOnFallback = opts.openInstagramOnFallback === true;
   const hasShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const canShareFilesOnly = canShareFiles(files);
   let canShareFilesWithMeta = false;
@@ -93,8 +142,9 @@ export async function shareSuburbImage(opts: {
   if (canShareFilesOnly) {
     try {
       if (imageOnly) {
+        // Empty title helps Instagram offer Stories (not only Reels) on some iOS versions.
         debug.pathTried.push("files-only");
-        await navigator.share({ files });
+        await navigator.share({ files, title: "" });
       } else {
         debug.pathTried.push("files+meta");
         await navigator.share({
@@ -113,6 +163,21 @@ export async function shareSuburbImage(opts: {
       }
       debug.lastError = e instanceof Error ? e.message : String(e);
     }
+  }
+
+  // Instagram must not collapse into the same URL sheet as Share.
+  if (!allowUrlFallback) {
+    debug.pathTried.push("no-url-fallback");
+    if (openIgOnFallback) {
+      debug.pathTried.push("download-open-app");
+      debug.clipboardWrote = await tryClipboardImage(opts.file);
+      triggerImageDownload(opts.file);
+      debug.openedAppScheme = openInstagramApp();
+      emit();
+      return { ok: true, mode: "download-open-app" };
+    }
+    emit();
+    return { ok: false, reason: "unsupported" };
   }
 
   if (hasShare) {
