@@ -49,57 +49,12 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
   async function shareInstagram() {
     setBusy("instagram");
     setHint(null);
-    let step = "start";
     try {
-      // #region agent log
-      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Debug-Session-Id": "bd9ed4",
-        },
-        body: JSON.stringify({
-          sessionId: "bd9ed4",
-          runId: "post-fix",
-          hypothesisId: "server",
-          location: "SectionShareButton.tsx:shareInstagram:entry",
-          message: "IG share via server PNG",
-          data: {
-            card,
-            ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
-          },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
-
-      step = "fetchShareCardPng";
       const file = await fetchShareCardPng({
         slug: brief.slug,
         card,
         format: "instagram",
       });
-
-      // #region agent log
-      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Debug-Session-Id": "bd9ed4",
-        },
-        body: JSON.stringify({
-          sessionId: "bd9ed4",
-          runId: "post-fix",
-          hypothesisId: "server",
-          location: "SectionShareButton.tsx:shareInstagram:file",
-          message: "server PNG fetched",
-          data: { card, fileSize: file.size, fileType: file.type },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
-
-      step = "shareSuburbImage";
       const result = await shareSuburbImage({
         file,
         title: `${SHARE_CARD_META[card].label} — ${brief.display_name}`,
@@ -118,25 +73,6 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         },
       });
 
-      // #region agent log
-      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Debug-Session-Id": "bd9ed4",
-        },
-        body: JSON.stringify({
-          sessionId: "bd9ed4",
-          runId: "post-fix",
-          hypothesisId: "E",
-          location: "SectionShareButton.tsx:shareInstagram:result",
-          message: "share result",
-          data: { card, ok: result.ok, detail: result },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
-
       if (result.ok) {
         setHint(
           result.mode === "files"
@@ -149,30 +85,7 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
       setHint(
         "This browser can’t open Instagram’s share sheet. On iPhone or Android Safari/Chrome, use this button again — or open Facebook to share the page link.",
       );
-    } catch (err) {
-      // #region agent log
-      fetch("http://127.0.0.1:7498/ingest/0f31db01-bab5-4d89-af69-47e0d7ab872d", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Debug-Session-Id": "bd9ed4",
-        },
-        body: JSON.stringify({
-          sessionId: "bd9ed4",
-          runId: "post-fix",
-          hypothesisId: "server",
-          location: "SectionShareButton.tsx:shareInstagram:catch",
-          message: "IG share threw",
-          data: {
-            card,
-            step,
-            errName: err instanceof Error ? err.name : typeof err,
-            errMessage: err instanceof Error ? err.message : String(err),
-          },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
+    } catch {
       setHint("Couldn’t prepare the image. Try again in a moment.");
     } finally {
       setBusy(null);

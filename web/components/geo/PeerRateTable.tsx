@@ -15,6 +15,7 @@ type PeerRateTableProps = {
 
 /**
  * Side-by-side rates for peer places — alphabetical, no “safest” ranking.
+ * Fits the card width on phones (no forced horizontal scroll).
  */
 export function PeerRateTable({
   title,
@@ -25,8 +26,8 @@ export function PeerRateTable({
   relatedLabel,
 }: PeerRateTableProps) {
   return (
-    <div className="space-y-3">
-      <div>
+    <div className="min-w-0 space-y-3">
+      <div className="min-w-0">
         <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
         <p className="mt-1 text-sm text-[var(--text-muted)]">{intro}</p>
         {relatedHref && relatedLabel && (
@@ -41,45 +42,47 @@ export function PeerRateTable({
       {rows.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">No peer places to list.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[20rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--text-muted)]">
-                <th className="py-2 pr-3 font-semibold">Place</th>
-                <th className="py-2 text-right font-semibold">Rate / 1,000</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const active = row.slug === highlightSlug;
-                return (
-                  <tr
-                    key={row.slug}
-                    className={`border-b border-[var(--border)] last:border-0 ${
-                      active ? "bg-[var(--mint-bg)]" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 pr-3">
-                      <Link
-                        href={row.href}
-                        className={`no-underline hover:underline ${
-                          active
-                            ? "font-semibold text-[var(--text-primary)]"
-                            : "text-[var(--accent)]"
-                        }`}
-                      >
-                        {row.name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums text-[var(--text-primary)]">
-                      {formatRate(row.rate_per_1000)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <table className="w-full table-fixed text-left text-sm">
+          <colgroup>
+            <col className="w-[70%]" />
+            <col className="w-[30%]" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--text-muted)]">
+              <th className="py-2 pr-2 font-semibold">Place</th>
+              <th className="py-2 pl-2 text-right font-semibold">Rate / 1,000</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const active = row.slug === highlightSlug;
+              return (
+                <tr
+                  key={row.slug}
+                  className={`border-b border-[var(--border)] last:border-0 ${
+                    active ? "bg-[var(--mint-bg)]" : ""
+                  }`}
+                >
+                  <td className="min-w-0 py-2.5 pr-2 align-top">
+                    <Link
+                      href={row.href}
+                      className={`break-words no-underline hover:underline ${
+                        active
+                          ? "font-semibold text-[var(--text-primary)]"
+                          : "text-[var(--accent)]"
+                      }`}
+                    >
+                      {row.name}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap py-2.5 pl-2 text-right align-top tabular-nums text-[var(--text-primary)]">
+                    {formatRate(row.rate_per_1000)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
       <p className="text-xs text-[var(--text-muted)]">
         Listed A–Z by name. Higher or lower rates are not a safety verdict — aggregates hide local

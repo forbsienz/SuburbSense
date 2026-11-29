@@ -46,11 +46,11 @@ export function BaselineCrimeMix({ placeName, byCrimeType }: BaselineCrimeMixPro
         centerValue={formatRate(totalRate)}
         centerLabel="per 1,000"
       />
-      <ul className="mt-4 space-y-1 text-sm text-[var(--text-muted)]">
+      <ul className="mt-4 min-w-0 space-y-1 text-sm text-[var(--text-muted)]">
         {slices.map((s) => (
-          <li key={s.label} className="flex justify-between gap-4">
-            <span>{s.label}</span>
-            <span className="tabular-nums text-[var(--text-primary)]">
+          <li key={s.label} className="flex min-w-0 items-baseline justify-between gap-3">
+            <span className="min-w-0 break-words">{s.label}</span>
+            <span className="shrink-0 tabular-nums text-[var(--text-primary)]">
               {formatRate(s.value)} / 1,000
             </span>
           </li>
