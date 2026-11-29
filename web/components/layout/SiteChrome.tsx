@@ -9,6 +9,12 @@ export function SiteHeader() {
         <SiteLogoLink />
         <nav className="flex shrink-0 gap-2 text-sm font-medium sm:gap-5">
           <Link
+            href="/compare"
+            className="inline-flex min-h-11 items-center px-1 no-underline hover:underline"
+          >
+            Compare
+          </Link>
+          <Link
             href="/methodology"
             className="inline-flex min-h-11 items-center px-1 no-underline hover:underline"
           >
@@ -16,7 +22,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/glossary"
-            className="inline-flex min-h-11 items-center px-1 no-underline hover:underline"
+            className="hidden min-h-11 items-center px-1 no-underline hover:underline sm:inline-flex"
           >
             Glossary
           </Link>
@@ -37,6 +43,19 @@ export function SiteFooter() {
         <p className="mx-auto mt-3 max-w-2xl">
           Crime statistics derived from NZ Police victimisation data (CC BY 4.0). Not affiliated
           with NZ Police, Stats NZ, or any government agency.
+        </p>
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Link href="/compare" className="text-[var(--accent)] hover:underline">
+            Compare
+          </Link>
+          <span aria-hidden>·</span>
+          <Link href="/methodology" className="text-[var(--accent)] hover:underline">
+            Methodology
+          </Link>
+          <span aria-hidden>·</span>
+          <Link href="/glossary" className="text-[var(--accent)] hover:underline">
+            Glossary
+          </Link>
         </p>
       </div>
     </footer>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { AddressSearch } from "@/components/location/AddressSearch";
 import { AreaPicker } from "@/components/location/AreaPicker";
 import { DataFreshnessBanner } from "@/components/transparency/DataFreshnessBanner";
@@ -37,6 +38,14 @@ export default async function HomePage() {
       </section>
 
       <DataFreshnessBanner meta={meta} />
+
+      <p className="text-center text-sm text-[var(--text-muted)]">
+        Or{" "}
+        <Link href="/compare" className="font-medium text-[var(--accent)] hover:underline">
+          compare suburbs in a city or district
+        </Link>
+        .
+      </p>
 
       <section id="area-picker">
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">

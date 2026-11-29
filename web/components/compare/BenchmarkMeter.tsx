@@ -8,7 +8,7 @@ interface BenchmarkMeterProps {
   baselineShort?: string;
 }
 
-export function BenchmarkMeter({ ratio, baselineShort = "avg" }: BenchmarkMeterProps) {
+export function BenchmarkMeter({ ratio, baselineShort = "average" }: BenchmarkMeterProps) {
   const pctOf = ratioToPercentOfBaseline(ratio);
   const fillWidth = (Math.min(pctOf, BENCHMARK_SCALE_MAX) / BENCHMARK_SCALE_MAX) * 100;
   const capped = pctOf > BENCHMARK_SCALE_MAX;
@@ -16,7 +16,11 @@ export function BenchmarkMeter({ ratio, baselineShort = "avg" }: BenchmarkMeterP
 
   return (
     <div className="benchmark-meter">
-      <div className="benchmark-meter__track" role="img" aria-label={`${pctOf}% of ${baselineShort} average`}>
+      <div
+        className="benchmark-meter__track"
+        role="img"
+        aria-label={`This suburb’s rate is ${pctOf}% of the ${baselineShort} average rate`}
+      >
         <div className="benchmark-meter__tick" style={{ left: "50%" }} />
         <div
           className={`benchmark-meter__fill${aboveAverage ? " benchmark-meter__fill--warm" : ""}`}
@@ -24,16 +28,17 @@ export function BenchmarkMeter({ ratio, baselineShort = "avg" }: BenchmarkMeterP
         />
       </div>
       <div className="benchmark-meter__labels">
-        <span>0%</span>
-        <span className="benchmark-meter__avg">100% ({baselineShort})</span>
+        <span>Lower</span>
+        <span className="benchmark-meter__avg">{baselineShort} average</span>
         <span>
-          200%
+          Higher
           {capped ? "+" : ""}
         </span>
       </div>
       {capped && (
         <p className="benchmark-meter__capped-note">
-          Scale tops out at 200% — true value is {pctOf}%.
+          Bar tops out at twice the average — this suburb is at {pctOf}% of the{" "}
+          {baselineShort} average rate.
         </p>
       )}
     </div>

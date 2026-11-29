@@ -11,23 +11,28 @@ const pillClass: Record<SectionAccent, string> = {
 };
 
 interface SectionCardProps {
+  id?: string;
   title?: string;
   accent?: SectionAccent;
+  headerAction?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
 export function SectionCard({
+  id,
   title,
   accent = "neutral",
+  headerAction,
   children,
   className = "",
 }: SectionCardProps) {
   return (
-    <section className={`card-section ${className}`}>
+    <section id={id} className={`card-section ${className}`}>
       {title && (
-        <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={pillClass[accent]}>{title}</span>
+          {headerAction}
         </div>
       )}
       {children}

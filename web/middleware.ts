@@ -23,7 +23,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
   }
 
-  const rules = API_LIMITS[pathname] ?? DEFAULT_API;
+  const rules =
+    API_LIMITS[pathname] ??
+    (pathname.startsWith("/api/compare/")
+      ? { limit: 60, windowMs: 60_000 }
+      : DEFAULT_API);
   const ip = clientIp(request);
   const result = rateLimit(`${ip}:${pathname}`, rules.limit, rules.windowMs);
 

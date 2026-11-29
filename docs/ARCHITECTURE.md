@@ -32,7 +32,11 @@ Next.js 15 App Router, React 19, TypeScript, Tailwind 4. Maps via `react-map-gl`
 | `/api/boundary/*` | Scoped GeoJSON (slug required) |
 | `/api/address/*` | Autocomplete / resolve → meshblock → area slug |
 
-Screens: home search, area brief (map, filters, stats, patterns, safety copy), methodology, glossary, crime-type guides.
+Screens: home search; suburb brief `/area/[slug]` (map, filters, stats, patterns, safety); district brief `/district/[taSlug]`; region brief `/region/[regionSlug]`; suburb compare; methodology; glossary; crime-type guides. Hierarchy switches via breadcrumb/chips across separate URLs (not content tabs on one page).
+
+### Geography hierarchy parity (pipeline gap)
+
+Suburb briefs include multi-year trend series and time/day patterns. District and region pages currently use rolling rates, YoY-style ratios from `geography.json` / national baselines, crime-type mix from baseline rates, peer tables, and child indexes. Full chart parity (TA/region `AreaBrief`-style trend + pattern exports) needs pipeline artefacts — ship those later if product wants district/region trend charts matching suburbs.
 
 ## On disk
 

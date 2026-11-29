@@ -21,6 +21,41 @@ export function positionDescription(
   return `Close to the ${baselineLabel} average over the last 12 months.`;
 }
 
+/**
+ * Plain-language rate comparison. Avoids “87% of Auckland”, which reads like a
+ * share of the city’s crime rather than “87% of the average rate”.
+ */
+export function relativeRateCopy(
+  ratio: number,
+  baselineLabel: string,
+  subjectNoun: string = "suburb",
+): { headline: string; detail: string; position: ComparisonPosition } {
+  const pctOf = ratioToPercentOfBaseline(ratio);
+  const position = comparisonPosition(ratio);
+  const diff = Math.abs(pctOf - 100);
+  const subjectPossessive = `This ${subjectNoun}’s`;
+
+  if (position === "above") {
+    return {
+      position,
+      headline: `${diff}% above ${baselineLabel}’s average rate`,
+      detail: `${subjectPossessive} rate per 1,000 is ${pctOf}% of ${baselineLabel}’s average rate (100% = the average — not a share of all crime there).`,
+    };
+  }
+  if (position === "below") {
+    return {
+      position,
+      headline: `${diff}% below ${baselineLabel}’s average rate`,
+      detail: `${subjectPossessive} rate per 1,000 is ${pctOf}% of ${baselineLabel}’s average rate (100% = the average — not a share of all crime there).`,
+    };
+  }
+  return {
+    position,
+    headline: `About the same as ${baselineLabel}’s average rate`,
+    detail: `${subjectPossessive} rate per 1,000 is ${pctOf}% of ${baselineLabel}’s average rate (100% = the average).`,
+  };
+}
+
 export interface VsBaseline {
   total_ratio: number;
   by_crime_type: Record<string, number>;

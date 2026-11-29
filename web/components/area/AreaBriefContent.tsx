@@ -6,15 +6,20 @@ import { RollingYearStats } from "@/components/compare/RollingYearStats";
 import { CrimeTrendChart } from "@/components/compare/CrimeTrendChart";
 import { CrimeTypeSelector, useSelectedCrimeType } from "@/components/area/CrimeTypeSelector";
 import { AreaViewTracker } from "@/components/analytics/AreaViewTracker";
+import { ScrollToShareCard } from "@/components/area/ScrollToShareCard";
+import { SectionShareButton } from "@/components/area/SectionShareButton";
+import { ShareSuburbStory } from "@/components/area/ShareSuburbStory";
 import { TimeDayPatterns } from "@/components/patterns/TimeDayPatterns";
 import { SafetyBrief } from "@/components/safety/SafetyBrief";
 import { StayingSafeSection } from "@/components/safety/StayingSafeSection";
 import { AreaHero } from "@/components/area/AreaHero";
 import { AreaLocationSection } from "@/components/area/AreaLocationSection";
 import { SectionCard } from "@/components/ui/Card";
+import { AboutTheseFigures } from "@/components/transparency/AboutTheseFigures";
 import { TransparencyPanel } from "@/components/transparency/TransparencyPanel";
 import { buildCrimeTypePeriodStats } from "@/lib/area/crimeTypes";
 import { showLatestMonth } from "@/lib/area/confidence";
+import { shareCardSectionId } from "@/lib/share/types";
 import type { AreaBrief, Meta } from "@/lib/types";
 
 interface AreaBriefContentProps {
@@ -46,6 +51,7 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
 
   return (
     <div className="space-y-6">
+      <ScrollToShareCard />
       <AreaViewTracker slug={brief.slug} />
       <AreaHero
         brief={brief}
@@ -53,11 +59,25 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
         narrative={brief.comparison_narrative.rolling_year}
       />
 
-      <AreaLocationSection brief={brief} />
+      <ShareSuburbStory brief={brief} meta={meta} />
+
+      <AboutTheseFigures
+        meta={meta}
+        confidence={brief.rolling_year.confidence}
+        areaDisplayName={brief.display_name}
+      />
+
+      <AreaLocationSection brief={brief} meta={meta} />
 
       <CrimeTypeSelector allCrimeTypes={allCrimeTypes} />
 
-      <SectionCard title="What is the trend?" accent="compare">
+      <SectionCard
+        id={shareCardSectionId("trend")}
+        className="scroll-mt-20"
+        title="What is the trend?"
+        accent="compare"
+        headerAction={<SectionShareButton brief={brief} meta={meta} card="trend" />}
+      >
         {crimeType && !rollingStats ? (
           <p className="text-sm text-[var(--text-muted)]">
             No reported {crimeType.toLowerCase()} in this area for the rolling 12-month period.
@@ -92,7 +112,13 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
       </SectionCard>
 
       {showComparisons && (
-        <SectionCard title="How this compares" accent="compare">
+        <SectionCard
+          id={shareCardSectionId("compare")}
+          className="scroll-mt-20"
+          title="How this compares"
+          accent="compare"
+          headerAction={<SectionShareButton brief={brief} meta={meta} card="compare" />}
+        >
           <GeographicComparisons
             vsTa={brief.vs_suburb ?? brief.vs_ta}
             vsRegion={brief.vs_region}
@@ -100,6 +126,7 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
             taName={brief.geography.ta_name}
             localBaselineLabel={`City / district — ${brief.geography.ta_name}`}
             regionName={brief.geography.region_name}
+            subjectNoun="suburb"
             crimeType={crimeType ?? undefined}
             rateComparisonReliable={brief.rate_comparison_reliable}
             reportCount={reportCount}
@@ -108,11 +135,23 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
         </SectionCard>
       )}
 
-      <SectionCard title="Reported crime mix" accent="neutral">
+      <SectionCard
+        id={shareCardSectionId("mix")}
+        className="scroll-mt-20"
+        title="Reported crime mix"
+        accent="neutral"
+        headerAction={<SectionShareButton brief={brief} meta={meta} card="mix" />}
+      >
         <SafetyBrief brief={brief} crimeType={crimeType ?? undefined} />
       </SectionCard>
 
-      <SectionCard title="When it happens" accent="patterns">
+      <SectionCard
+        id={shareCardSectionId("patterns")}
+        className="scroll-mt-20"
+        title="When it happens"
+        accent="patterns"
+        headerAction={<SectionShareButton brief={brief} meta={meta} card="patterns" />}
+      >
         <TimeDayPatterns brief={brief} crimeType={crimeType ?? undefined} />
       </SectionCard>
 
