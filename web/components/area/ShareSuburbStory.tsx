@@ -51,18 +51,18 @@ export function ShareSuburbStory({ brief, meta }: ShareSuburbStoryProps) {
           slug: brief.slug,
           card: "story-pack",
           format: "story",
-          target: "instagram",
+          target: "native",
           result: pack.ok ? pack.mode : pack.reason,
         },
       });
 
       if (pack.ok) {
-        setHint("Pick Instagram or Facebook Stories and add the frames in order.");
+        setHint("Opened the share menu — add the frames in order if your app supports it.");
         return;
       }
       if (pack.reason === "aborted") return;
 
-      setHint("Sharing story frames one at a time — choose Stories for each.");
+      setHint("Sharing story frames one at a time.");
       for (let i = 0; i < files.length; i++) {
         const card = SHARE_CARDS[i] as ShareCard;
         const one = await shareSuburbImage({
@@ -75,7 +75,7 @@ export function ShareSuburbStory({ brief, meta }: ShareSuburbStoryProps) {
         if (!one.ok && one.reason === "unsupported") {
           openFacebookLinkShare(pagePath);
           setHint(
-            "This device can’t share story images from the browser. Opened Facebook with the suburb link — try Stories on your phone.",
+            "This device can’t share story images from the browser. Opened Facebook with the suburb link.",
           );
           break;
         }
@@ -94,8 +94,8 @@ export function ShareSuburbStory({ brief, meta }: ShareSuburbStoryProps) {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--text-primary)]">Share suburb story</p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            Flip through section cards as Stories. On a phone, pick Instagram or Facebook from the
-            share sheet; desktop may only open the page link.
+            Flip through section cards as story frames. On a phone, pick an app from the share sheet;
+            desktop may only open the page link.
           </p>
         </div>
         <button

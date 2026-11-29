@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { SectionShareButton } from "@/components/area/SectionShareButton";
-import type { AreaBrief, Meta } from "@/lib/types";
+import type { AreaBrief } from "@/lib/types";
 import { clipDisplayText, isInNzBbox } from "@/lib/geo";
 
 const AreaMap = dynamic(
@@ -23,10 +22,9 @@ const AreaMap = dynamic(
 
 interface AreaLocationSectionProps {
   brief: AreaBrief;
-  meta: Meta;
 }
 
-export function AreaLocationSection({ brief, meta }: AreaLocationSectionProps) {
+export function AreaLocationSection({ brief }: AreaLocationSectionProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromAddress = searchParams.get("from") === "address";
@@ -66,24 +64,21 @@ export function AreaLocationSection({ brief, meta }: AreaLocationSectionProps) {
 
   return (
     <section id="share-card-map" className="area-location card-section scroll-mt-20 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-            Map
-          </h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">{contextLine}</p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">
-            Zoom or pan to explore nearby areas, then click a suburb to open its brief — or{" "}
-            <Link
-              href="/"
-              className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
-            >
-              go back to search
-            </Link>
-            .
-          </p>
-        </div>
-        <SectionShareButton brief={brief} meta={meta} card="map" />
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          Map
+        </h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">{contextLine}</p>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Zoom or pan to explore nearby areas, then click a suburb to open its brief — or{" "}
+          <Link
+            href="/"
+            className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+          >
+            go back to search
+          </Link>
+          .
+        </p>
       </div>
 
       <AreaMap

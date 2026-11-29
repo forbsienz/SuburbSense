@@ -44,7 +44,7 @@ export function LevelShareStory({
             result: "url",
           },
         });
-        setHint("Pick Instagram or Facebook Stories from the share sheet on your phone.");
+        setHint("Opened the share menu — pick an app if it’s installed.");
         return;
       }
       openFacebookLinkShare(pagePath);
@@ -76,8 +76,7 @@ export function LevelShareStory({
             Share this {levelLabel}
           </p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            Share the {levelLabel} summary link. On a phone, choose Instagram or Facebook from the
-            system sheet.
+            Share the {levelLabel} summary link. On a phone, pick an app from the system sheet.
           </p>
         </div>
         <button

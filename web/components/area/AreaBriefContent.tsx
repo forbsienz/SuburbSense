@@ -67,7 +67,7 @@ export function AreaBriefContent({ brief, meta, allCrimeTypes }: AreaBriefConten
         areaDisplayName={brief.display_name}
       />
 
-      <AreaLocationSection brief={brief} meta={meta} />
+      <AreaLocationSection brief={brief} />
 
       <CrimeTypeSelector allCrimeTypes={allCrimeTypes} />
 

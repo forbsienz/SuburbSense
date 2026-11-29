@@ -1,9 +1,8 @@
 "use client";
 
-import { FacebookIcon, InstagramIcon } from "@/components/area/SocialIcons";
+import { FacebookIcon } from "@/components/area/SocialIcons";
 import { trackEvent } from "@/lib/analytics";
-import { openFacebookLinkShare, sharePageUrl } from "@/lib/share/nativeShare";
-import { absoluteUrl } from "@/lib/site";
+import { copyPageLink, openFacebookLinkShare, sharePageUrl } from "@/lib/share/nativeShare";
 import { useState } from "react";
 
 type PageLevelShareProps = {
@@ -15,8 +14,10 @@ type PageLevelShareProps = {
   section?: string;
 };
 
+type BusyAction = "share" | "copy" | null;
+
 /**
- * FB / IG for district & region pages (URL share; no suburb export frames).
+ * Share controls for district & region pages (URL share; no suburb export frames).
  */
 export function PageLevelShare({
   pagePath,
@@ -25,7 +26,7 @@ export function PageLevelShare({
   dataThrough,
   section = "page",
 }: PageLevelShareProps) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<BusyAction>(null);
   const [hint, setHint] = useState<string | null>(null);
 
   function shareFacebook() {
@@ -43,8 +44,8 @@ export function PageLevelShare({
     });
   }
 
-  async function shareInstagram() {
-    setBusy(true);
+  async function shareLink() {
+    setBusy("share");
     setHint(null);
     try {
       const result = await sharePageUrl({
@@ -58,32 +59,58 @@ export function PageLevelShare({
         params: {
           slug,
           card: section,
-          format: "instagram",
-          target: "instagram",
+          format: "link",
+          target: "native",
           result: result.ok ? result.mode : result.reason,
         },
       });
 
       if (result.ok) {
-        setHint("Shared the page link — pick Instagram from the sheet on your phone.");
+        setHint("Opened the share menu — pick an app if it’s installed.");
         return;
       }
       if (result.reason === "aborted") return;
-      setHint(`Copy this link on your phone to share: ${absoluteUrl(pagePath)}`);
+
+      const ok = await copyPageLink(pagePath);
+      setHint(ok ? "Link copied." : "Couldn’t share — try Copy link.");
     } catch {
-      setHint("Couldn’t open the share sheet. Try Facebook, or copy the page URL.");
+      setHint("Couldn’t open the share menu. Try Facebook or Copy link.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  async function copyLink() {
+    setBusy("copy");
+    setHint(null);
+    try {
+      const ok = await copyPageLink(pagePath);
+      trackEvent({
+        name: "share_attempt",
+        params: {
+          slug,
+          card: section,
+          format: "link",
+          target: "clipboard",
+          result: ok ? "url" : "error",
+        },
+      });
+      setHint(ok ? "Link copied." : "Couldn’t copy — try selecting the address bar.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const btnClass =
+    "inline-flex h-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] disabled:opacity-60";
+
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
         <button
           type="button"
           onClick={shareFacebook}
-          disabled={busy}
+          disabled={busy !== null}
           title="Share on Facebook"
           aria-label="Share on Facebook"
           className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1877F2] text-white hover:brightness-95 disabled:opacity-60"
@@ -92,17 +119,23 @@ export function PageLevelShare({
         </button>
         <button
           type="button"
-          onClick={() => void shareInstagram()}
-          disabled={busy}
-          title="Share on Instagram"
-          aria-label="Share on Instagram"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white hover:brightness-95 disabled:opacity-60"
+          onClick={() => void shareLink()}
+          disabled={busy !== null}
+          title="Share link"
+          aria-label="Share"
+          className={btnClass}
         >
-          {busy ? (
-            <span className="text-[10px] font-semibold">…</span>
-          ) : (
-            <InstagramIcon className="h-4 w-4" />
-          )}
+          {busy === "share" ? "…" : "Share"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void copyLink()}
+          disabled={busy !== null}
+          title="Copy page link"
+          aria-label="Copy link"
+          className={btnClass}
+        >
+          {busy === "copy" ? "…" : "Copy link"}
         </button>
       </div>
       {hint && (
