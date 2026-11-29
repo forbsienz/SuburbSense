@@ -91,7 +91,8 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
   async function shareInstagram() {
     setBusy("instagram");
     setHint(null);
-    let debugInfo: ShareSuburbImageDebug | null = null;
+    // Object holder so TS tracks callback mutation (let+callback narrows to never).
+    const debugBox: { info: ShareSuburbImageDebug | null } = { info: null };
     try {
       const file = await fetchShareCardPng({
         slug: brief.slug,
@@ -130,7 +131,7 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
         pagePath: sharePath,
         imageOnly: true,
         onDebug: (info) => {
-          debugInfo = info;
+          debugBox.info = info;
         },
       });
 
@@ -147,7 +148,7 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
           hypothesisId: "B",
           location: "SectionShareButton.tsx:shareInstagram:result",
           message: "IG share finished",
-          data: { card, result, debugInfo },
+          data: { card, result, debugInfo: debugBox.info },
           timestamp: Date.now(),
         }),
       }).catch(() => {});
@@ -165,7 +166,7 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
       });
 
       if (result.ok) {
-        const path = debugInfo?.pathTried?.join(">") ?? result.mode;
+        const path = debugBox.info?.pathTried?.join(">") ?? result.mode;
         setHint(
           result.mode === "files"
             ? `Pick Instagram in the sheet (shared image · ${path}).`
@@ -175,7 +176,7 @@ export function SectionShareButton({ brief, meta, card }: SectionShareButtonProp
       }
       if (result.reason === "aborted") return;
       setHint(
-        `Share unavailable (${debugInfo?.canShareFilesOnly ? "files ok" : "no file share"}). Install Instagram and try on Safari iOS.`,
+        `Share unavailable (${debugBox.info?.canShareFilesOnly ? "files ok" : "no file share"}). Install Instagram and try on Safari iOS.`,
       );
     } catch {
       setHint("Couldn’t prepare the image. Try again in a moment.");
